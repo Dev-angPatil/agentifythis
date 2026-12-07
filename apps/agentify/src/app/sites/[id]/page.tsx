@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { ActivityPanel } from "@/components/ActivityPanel";
@@ -9,9 +8,9 @@ import { KeysPanel } from "@/components/KeysPanel";
 import { ScanPanel } from "@/components/ScanPanel";
 import { ToolsReview } from "@/components/ToolsReview";
 import type { Approval, AuditRow, SiteData } from "@/components/types";
-import { CopyBox, Logo } from "@/components/ui";
+import { CopyBox, Wordmark } from "@/components/ui";
 
-const TABS = ["Tools", "Agents & keys", "Activity", "Before / after", "Install"] as const;
+const TABS = ["Tools", "Agent keys", "Activity", "Before / after", "Install"] as const;
 
 function Dashboard() {
   const { id } = useParams<{ id: string }>();
@@ -20,9 +19,10 @@ function Dashboard() {
   const [tab, setTab] = useState<(typeof TABS)[number]>("Tools");
   const [audit, setAudit] = useState<AuditRow[]>([]);
   const [approvals, setApprovals] = useState<Approval[]>([]);
+  const [origin, setOrigin] = useState("");
 
   const load = useCallback(() => fetch(`/api/sites/${id}`).then((r) => r.json()).then(setSite), [id]);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(); setOrigin(window.location.origin); }, [load]);
 
   // Live feed: audit log + pending approvals.
   useEffect(() => {
@@ -31,36 +31,38 @@ function Dashboard() {
     es.addEventListener("approvals", (m) => setApprovals(JSON.parse((m as MessageEvent).data)));
     return () => es.close();
   }, [id]);
-  useEffect(() => { document.title = approvals.length ? `(${approvals.length}) ⚠ Approval needed` : "AgentifyThis"; }, [approvals.length]);
+  useEffect(() => { document.title = approvals.length ? `(${approvals.length}) Approval needed · AgentifyThis` : "AgentifyThis"; }, [approvals.length]);
 
-  if (!site) return <p className="p-10 text-slate-500">Loading…</p>;
+  if (!site) return <p className="p-10 text-muted">Loading…</p>;
   const agentsUrl = `${site.origin}/agents`;
   const live = !!site.published;
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-8">
+    <div className="mx-auto max-w-6xl px-6 pb-24 pt-8">
       <ApprovalModal approvals={approvals} />
-      <header className="flex items-center gap-4">
-        <Link href="/"><Logo /></Link>
-        <span className="text-slate-600">/</span>
-        <span className="font-medium text-white">{site.name}</span>
-        <span className="text-sm text-slate-500">{site.origin}</span>
-        <div className="ml-auto flex items-center gap-3">
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line pb-5">
+        <Wordmark />
+        <span className="text-line">/</span>
+        <span className="font-medium">{site.name}</span>
+        <span className="font-mono text-xs text-muted">{site.origin}</span>
+        <div className="ml-auto text-sm">
           {live ? (
-            <a href={agentsUrl} target="_blank" className="btn-ghost border-mint/40 text-mint">● Live v{site.published!.version}: {agentsUrl.replace(/^https?:\/\//, "")} ↗</a>
+            <a href={agentsUrl} target="_blank" className="inline-flex items-center gap-2 font-medium underline underline-offset-4">
+              <span className="h-2 w-2 rounded-full bg-read" aria-hidden />Published v{site.published!.version}: open /agents
+            </a>
           ) : (
-            <span className="text-sm text-slate-500">Not published</span>
+            <span className="text-muted">Not published yet</span>
           )}
-          <Link href="/settings" className="btn-ghost">⚙</Link>
         </div>
       </header>
 
-      <div className="mt-6"><ScanPanel siteId={id} autoStart={autoScan && !site.draft} onDone={load} /></div>
+      <div className="mt-8"><ScanPanel siteId={id} autoStart={autoScan && !site.draft} hasDraft={!!site.draft} onDone={load} /></div>
 
-      <nav className="mt-8 flex gap-1 border-b border-line">
+      <nav className="mt-10 flex gap-6 border-b border-line" aria-label="Sections">
         {TABS.map((t) => (
-          <button key={t} onClick={() => setTab(t)} className={`-mb-px border-b-2 px-4 py-2 text-sm ${tab === t ? "border-accent text-white" : "border-transparent text-slate-500 hover:text-slate-300"}`}>
-            {t}{t === "Activity" && audit.length > 0 && <span className="ml-1.5 rounded-full bg-accent/20 px-1.5 text-xs text-accent">{audit.length}</span>}
+          <button key={t} onClick={() => setTab(t)} aria-current={tab === t ? "page" : undefined}
+            className={`-mb-px border-b-2 pb-2.5 text-sm font-medium ${tab === t ? "border-ink text-ink" : "border-transparent text-muted hover:text-ink"}`}>
+            {t}{t === "Activity" && audit.length > 0 && <span className="ml-1.5 rounded-full bg-panel px-1.5 py-0.5 text-xs tabular-nums text-muted">{audit.length}</span>}
           </button>
         ))}
       </nav>
@@ -68,16 +70,16 @@ function Dashboard() {
       <div className="mt-6">
         {tab === "Tools" && (site.draft
           ? <ToolsReview siteId={id} draft={site.draft} publishedVersion={site.published?.version ?? null} onPublished={load} />
-          : <p className="text-slate-500">Scan the site to generate tools.</p>)}
-        {tab === "Agents & keys" && <KeysPanel siteId={id} agentsUrl={agentsUrl} />}
+          : <p className="hint">Tools appear here after the scan.</p>)}
+        {tab === "Agent keys" && <KeysPanel siteId={id} agentsUrl={agentsUrl} />}
         {tab === "Activity" && <ActivityPanel rows={audit} />}
-        {tab === "Before / after" && (live ? <ComparePanel siteId={id} /> : <p className="text-slate-500">Publish first.</p>)}
+        {tab === "Before / after" && (live ? <ComparePanel siteId={id} /> : <p className="hint">Publish the tools first, then measure.</p>)}
         {tab === "Install" && (
-          <div className="card space-y-5 p-5">
-            <p className="text-sm text-slate-400">Add one rewrite so <code>/agents</code> is served from your own domain. Agents discover it via the link tag or <code>/llms.txt</code>.</p>
-            <CopyBox label="Next.js: next.config.ts" text={`async rewrites() {\n  return [\n    { source: "/agents", destination: "${typeof window !== "undefined" ? window.location.origin : ""}/gateway/${id}" },\n    { source: "/agents/:path*", destination: "${typeof window !== "undefined" ? window.location.origin : ""}/gateway/${id}/:path*" },\n  ];\n}`} />
-            <CopyBox label="nginx" text={`location /agents {\n  proxy_pass ${typeof window !== "undefined" ? window.location.origin : ""}/gateway/${id};\n  proxy_set_header X-Forwarded-Host $host;\n}`} />
-            <CopyBox label="Discovery: add to your <head>" text={`<link rel="alternate" type="text/markdown" title="Agent interface" href="/agents">`} />
+          <div className="max-w-3xl space-y-6">
+            <p className="hint">Site owners add one rewrite so <code className="font-mono text-ink">/agents</code> is served from their own domain. Agents find it through the link tag or <code className="font-mono text-ink">/llms.txt</code>.</p>
+            <CopyBox label="Next.js (next.config.ts)" text={`async rewrites() {\n  return [\n    { source: "/agents", destination: "${origin}/gateway/${id}" },\n    { source: "/agents/:path*", destination: "${origin}/gateway/${id}/:path*" },\n  ];\n}`} />
+            <CopyBox label="nginx" text={`location /agents {\n  proxy_pass ${origin}/gateway/${id};\n  proxy_set_header X-Forwarded-Host $host;\n}`} />
+            <CopyBox label="Discovery tag for your <head>" text={`<link rel="alternate" type="text/markdown" title="Agent interface" href="/agents">`} />
           </div>
         )}
       </div>

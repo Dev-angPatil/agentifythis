@@ -1,21 +1,27 @@
 "use client";
 import type { ScanEvent } from "@agentify/core";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { readLlm } from "./llmKey";
 import { SafetyBadge } from "./ui";
 
-const ICON: Record<string, string> = { status: "›", page: "📄", form: "📝", api: "🔌", tool: "🛠", done: "✅", error: "⚠️" };
-
-export function ScanPanel({ siteId, autoStart, onDone }: { siteId: string; autoStart: boolean; onDone: () => void }) {
+export function ScanPanel({ siteId, autoStart, hasDraft, onDone }: { siteId: string; autoStart: boolean; hasDraft: boolean; onDone: () => void }) {
   const [events, setEvents] = useState<ScanEvent[]>([]);
   const [running, setRunning] = useState(false);
+  const [error, setError] = useState<"no-key" | string>("");
   const started = useRef(false);
   const feed = useRef<HTMLDivElement>(null);
 
   async function start() {
+    setError("");
+    const llm = readLlm();
+    if (!llm) { setError("no-key"); return; }
     setEvents([]);
     setRunning(true);
-    const { jobId } = await fetch(`/api/sites/${siteId}/scan`, { method: "POST" }).then((r) => r.json());
-    const es = new EventSource(`/api/scan/${jobId}`);
+    const res = await fetch(`/api/sites/${siteId}/scan`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ llm }) });
+    const data = await res.json();
+    if (!res.ok) { setError(data.error); setRunning(false); return; }
+    const es = new EventSource(`/api/scan/${data.jobId}`);
     es.onmessage = (m) => {
       const e = JSON.parse(m.data) as ScanEvent;
       setEvents((prev) => [...prev, e]);
@@ -36,52 +42,55 @@ export function ScanPanel({ siteId, autoStart, onDone }: { siteId: string; autoS
 
   const count = (t: ScanEvent["type"]) => events.filter((e) => e.type === t).length;
   const apiPaths = new Set(events.flatMap((e) => (e.type === "api" ? [`${e.method} ${e.path}`] : [])));
-  const stats = [
-    ["Pages", count("page")],
-    ["Forms", count("form")],
-    ["API endpoints", apiPaths.size],
-    ["Tools", count("tool")],
-  ] as const;
+  const stats = [["Pages", count("page")], ["Forms", count("form")], ["API endpoints", apiPaths.size], ["Tools", count("tool")]] as const;
+  const showLog = running || events.length > 0;
 
   return (
-    <div className="card p-5">
-      <div className="flex items-center justify-between">
+    <section className="card">
+      <div className="flex items-center justify-between gap-6 px-5 py-4">
         <div>
-          <h2 className="font-semibold text-white">Scan</h2>
-          <p className="text-sm text-slate-500">Crawls pages, reads forms, and safely probes search / cart to record the site&apos;s real API calls. It never submits checkout or payment forms.</p>
+          <h2 className="font-semibold">Scan</h2>
+          <p className="hint mt-0.5">
+            {running ? "Crawling pages and recording the API calls behind search and the cart…"
+              : hasDraft ? "Scanned. Rescan if the site has changed."
+              : "Crawls the site and safely tries search and the cart. Never checks out, pays or deletes."}
+          </p>
         </div>
-        <div className="flex gap-2">
-          <button className="btn-ghost" disabled={running} onClick={async () => { await fetch(`/api/sites/${siteId}/demo-manifest`, { method: "POST" }); onDone(); }} title="Load a known-good manifest without scanning">Load example</button>
-          <button className="btn" disabled={running} onClick={start}>{running ? "Scanning…" : events.length ? "Rescan" : "Start scan"}</button>
-        </div>
+        <button className={hasDraft && !running ? "btn-ghost" : "btn"} disabled={running} onClick={start}>{running ? "Scanning…" : hasDraft ? "Rescan" : "Start scan"}</button>
       </div>
-      {(running || events.length > 0) && (
-        <>
-          <div className="mt-4 grid grid-cols-4 gap-3">
+
+      {error && (
+        <p className="border-t border-line px-5 py-3 text-sm text-danger">
+          {error === "no-key" ? <>Add your LLM key on the <Link href="/" className="underline underline-offset-4">start page</Link> before scanning.</> : error}
+        </p>
+      )}
+
+      {showLog && (
+        <div className="border-t border-line">
+          <dl className="grid grid-cols-4 divide-x divide-line border-b border-line">
             {stats.map(([k, v]) => (
-              <div key={k} className="rounded-lg border border-line bg-bg p-3">
-                <p className="text-2xl font-bold text-white tabular-nums">{v}</p>
-                <p className="label">{k}</p>
+              <div key={k} className="px-5 py-3">
+                <dt className="text-xs text-muted">{k}</dt>
+                <dd className="mt-0.5 text-2xl font-semibold tabular-nums">{v}</dd>
               </div>
             ))}
-          </div>
-          <div ref={feed} className="mt-4 h-56 overflow-y-auto rounded-lg border border-line bg-bg p-3 font-mono text-xs leading-6">
+          </dl>
+          <div ref={feed} className="h-56 overflow-y-auto bg-panel px-5 py-3 font-mono text-xs leading-6">
             {events.map((e, i) => (
-              <div key={i} className={e.type === "error" ? "text-rose-400" : e.type === "status" ? "text-slate-400" : "text-slate-300"}>
-                <span className="mr-2">{ICON[e.type]}</span>
+              <div key={i} className={e.type === "error" || (e.type === "status" && e.warning) ? "text-danger" : e.type === "status" || e.type === "done" ? "text-muted" : "text-ink"}>
                 {e.type === "status" && e.message}
-                {e.type === "page" && <>page <span className="text-white">{e.path}</span> · {e.title}</>}
-                {e.type === "form" && <>form {e.method} <span className="text-white">{e.action}</span> on {e.pagePath}</>}
-                {e.type === "api" && <>api <span className="text-accent">{e.method}</span> <span className="text-white">{e.path}</span> <span className="text-slate-500">← {e.trigger}</span></>}
-                {e.type === "tool" && <>tool <span className="text-white">{e.name}</span> <SafetyBadge safety={e.safety} /></>}
-                {e.type === "done" && `Done: ${e.manifest.tools.length} tools generated (${e.manifest.generatedBy})`}
+                {e.type === "page" && <><span className="text-muted">page </span>{e.path}</>}
+                {e.type === "form" && <><span className="text-muted">form </span>{e.method} {e.action} <span className="text-muted">on {e.pagePath}</span></>}
+                {e.type === "api" && <><span className="text-muted">api </span>{e.method} {e.path} <span className="text-muted">({e.trigger})</span></>}
+                {e.type === "tool" && <span className="flex items-center gap-3"><span><span className="text-muted">tool </span>{e.name}</span><SafetyBadge safety={e.safety} /></span>}
+                {e.type === "done" && `Done. ${e.manifest.tools.length} tools ready to review below.`}
                 {e.type === "error" && e.message}
               </div>
             ))}
-            {running && <div className="animate-pulse text-slate-500">…</div>}
+            {running && <div className="text-muted">…</div>}
           </div>
-        </>
+        </div>
       )}
-    </div>
+    </section>
   );
 }

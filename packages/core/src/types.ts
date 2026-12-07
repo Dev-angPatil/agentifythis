@@ -129,7 +129,7 @@ export interface ScanResult {
 }
 
 export type ScanEvent =
-  | { type: "status"; message: string }
+  | { type: "status"; message: string; warning?: boolean }
   | { type: "page"; path: string; title: string }
   | { type: "form"; pagePath: string; action: string; method: string }
   | { type: "api"; method: string; path: string; trigger: string }

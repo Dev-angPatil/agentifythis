@@ -1,15 +1,26 @@
 @import "tailwindcss";
 
 @theme {
-  --color-bg: #0b0d12;
-  --color-panel: #12151d;
-  --color-line: #232838;
-  --color-accent: #7c6cff;
-  --color-mint: #22c3a6;
+  --color-bg: #ffffff;
+  --color-panel: #f6f8fa;
+  --color-line: #d1d9e0;
+  --color-ink: #1f2328;
+  --color-muted: #59636e;
+  --color-read: #1a7f37;
+  --color-write: #9a6700;
+  --color-danger: #cf222e;
+  --font-sans: var(--font-plex-sans), system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
 }
-body { @apply bg-bg text-slate-200 antialiased; }
-.card { @apply rounded-xl border border-line bg-panel; }
-.btn { @apply inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition hover:brightness-110 disabled:opacity-40; }
-.btn-ghost { @apply inline-flex items-center justify-center gap-2 rounded-lg border border-line px-3 py-1.5 text-sm text-slate-300 transition hover:border-slate-500 disabled:opacity-40; }
-.input { @apply w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-slate-100 outline-none placeholder:text-slate-600 focus:border-accent; }
-.label { @apply text-xs font-medium uppercase tracking-wider text-slate-500; }
+
+body { @apply bg-bg text-ink antialiased; }
+:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+/* In a layer, so utilities on an element (w-44, py-1 …) override these defaults. */
+@layer components {
+  .card { @apply rounded-md border border-line bg-bg; }
+  .btn { @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md bg-ink px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-black disabled:cursor-not-allowed disabled:bg-[#8c959f]; }
+  .btn-ghost { @apply inline-flex items-center justify-center gap-2 rounded-md border border-line bg-bg px-3 py-1.5 text-sm font-medium text-ink transition-colors hover:bg-panel disabled:opacity-50; }
+  .input { @apply w-full rounded-md border border-line bg-bg px-3 py-2 text-sm text-ink placeholder:text-[#8c959f] focus:border-ink focus:outline-none; }
+  .label { @apply text-sm font-medium text-ink; }
+  .hint { @apply text-sm text-muted; }
+}

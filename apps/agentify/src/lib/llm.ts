@@ -2,16 +2,10 @@ import { createAnthropic } from "@ai-sdk/anthropic";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createOpenAI } from "@ai-sdk/openai";
 import type { LanguageModel } from "ai";
-import { getSetting, setSetting } from "./repo";
+import { getSetting } from "./repo";
 
-export const PROVIDERS = {
-  anthropic: { label: "Anthropic (Claude)", defaultModel: "claude-sonnet-5-5" },
-  openai: { label: "OpenAI", defaultModel: "gpt-4.1-mini" },
-  google: { label: "Google Gemini (free tier)", defaultModel: "gemini-2.5-flash" },
-  groq: { label: "Groq (free tier)", defaultModel: "llama-3.3-70b-versatile" },
-  openrouter: { label: "OpenRouter", defaultModel: "openai/gpt-oss-120b:free" },
-} as const;
-export type Provider = keyof typeof PROVIDERS;
+export { PROVIDERS, type Provider } from "./providers";
+import { PROVIDERS, type Provider } from "./providers";
 
 export interface LlmSettings { provider: Provider; model: string; apiKey: string }
 
@@ -40,14 +34,8 @@ function envKey(p?: Provider) {
   return p ? env[p] : undefined;
 }
 
-export function saveLlmSettings(s: Partial<LlmSettings>) {
-  if (s.provider) setSetting("llm.provider", s.provider);
-  if (s.model !== undefined) setSetting("llm.model", s.model);
-  if (s.apiKey) setSetting("llm.apiKey", s.apiKey);
-}
-
-export function getModel(): LanguageModel | null {
-  const s = getLlmSettings();
+/** The model for a scan: the key sent with the request, else one configured on the server (env vars, for local dev). */
+export function getModel(s: LlmSettings | null = getLlmSettings()): LanguageModel | null {
   if (!s) return null;
   switch (s.provider) {
     case "anthropic": return createAnthropic({ apiKey: s.apiKey })(s.model);

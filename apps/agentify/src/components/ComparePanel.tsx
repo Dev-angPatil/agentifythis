@@ -10,29 +10,29 @@ export function ComparePanel({ siteId }: { siteId: string }) {
   const max = d ? Math.max(d.before.tokens, d.after.tokens) : 1;
 
   return (
-    <div className="card p-5">
-      <div className="flex items-center justify-between">
+    <section className="max-w-4xl">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="font-semibold text-white">Before / after: &ldquo;buy the cheapest black chair&rdquo;</h2>
-          <p className="text-sm text-slate-500">Tokens an agent must read: browsing the human pages vs. reading /agents once and calling tools.</p>
+          <h2 className="font-semibold">Tokens to “buy the cheapest black chair”</h2>
+          <p className="hint mt-0.5">What an agent has to read: browsing the human pages, compared with reading /agents once and calling tools.</p>
         </div>
-        <button className="btn" onClick={run} disabled={loading}>{loading ? "Measuring…" : d ? "Re-measure" : "Measure"}</button>
+        <button className="btn" onClick={run} disabled={loading}>{loading ? "Measuring…" : d ? "Measure again" : "Measure"}</button>
       </div>
       {d && "before" in d && (
-        <div className="mt-6 space-y-5">
+        <div className="mt-8 space-y-7">
+          <p className="text-5xl font-semibold tracking-tight tabular-nums">{d.ratio}× <span className="text-lg font-normal tracking-normal text-muted">fewer tokens with /agents</span></p>
           <div>
-            <div className="flex justify-between text-sm"><span>🧑‍💻 Human website (HTML, {d.before.pages.length} pages)</span><span className="font-mono text-rose-300">{d.before.tokens.toLocaleString()} tokens</span></div>
-            <div className="mt-1 h-6 rounded bg-rose-500/70" style={{ width: `${(d.before.tokens / max) * 100}%` }} />
-            <p className="mt-1 text-xs text-slate-500">{d.before.pages.map((p) => `${p.path} ${p.tokens.toLocaleString()}`).join(" · ")}</p>
+            <div className="flex justify-between text-sm"><span>Browsing the website ({d.before.pages.length} pages of HTML)</span><span className="font-mono tabular-nums">{d.before.tokens.toLocaleString()}</span></div>
+            <div className="mt-1.5 h-5 rounded-sm bg-[#8c959f]" style={{ width: `${(d.before.tokens / max) * 100}%` }} />
+            <p className="mt-1.5 font-mono text-xs text-muted">{d.before.pages.map((p) => `${p.path} ${p.tokens.toLocaleString()}`).join(", ")}</p>
           </div>
           <div>
-            <div className="flex justify-between text-sm"><span>🤖 /agents + tool calls</span><span className="font-mono text-mint">{d.after.tokens.toLocaleString()} tokens</span></div>
-            <div className="mt-1 h-6 rounded bg-mint/80" style={{ width: `${Math.max((d.after.tokens / max) * 100, 1)}%` }} />
-            <p className="mt-1 text-xs text-slate-500">guide {d.after.guideTokens.toLocaleString()} · tool results {d.after.resultTokens.toLocaleString()}</p>
+            <div className="flex justify-between text-sm"><span>/agents guide plus tool calls</span><span className="font-mono tabular-nums">{d.after.tokens.toLocaleString()}</span></div>
+            <div className="mt-1.5 h-5 rounded-sm bg-ink" style={{ width: `${Math.max((d.after.tokens / max) * 100, 0.6)}%` }} />
+            <p className="mt-1.5 font-mono text-xs text-muted">guide {d.after.guideTokens.toLocaleString()}, tool results {d.after.resultTokens.toLocaleString()}</p>
           </div>
-          <p className="text-center text-5xl font-bold text-white">{d.ratio}× <span className="text-lg font-normal text-slate-400">fewer tokens</span></p>
         </div>
       )}
-    </div>
+    </section>
   );
 }

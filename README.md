@@ -25,8 +25,9 @@ npx playwright install chromium   # first time only
 npm run dev                       # store → http://localhost:3001, dashboard → http://localhost:3000
 ```
 
-An LLM key is optional. Add one under ⚙ Settings in the dashboard (Anthropic, OpenAI, Gemini, Groq, OpenRouter)
-or set an environment variable (see `.env.example`). Without a key, the built-in heuristics generate the tools.
+An LLM key is required to scan. Add one in step 1 on the dashboard's start page (Anthropic, OpenAI, Gemini, Groq or
+OpenRouter): it stays in your browser and is sent only with your own scans. For local development you can set an
+environment variable instead (see `.env.example`). If the LLM call fails, the scan says so and falls back to built-in rules.
 
 ## Hosted demo (for judges)
 
@@ -39,7 +40,7 @@ One Docker image runs either app (`APP=store` or `APP=agentify`). Deploy it as *
 
 `ALLOWED_ORIGINS` locks the dashboard to the demo store: the URL box is prefilled and any other URL is refused. `AGENTIFY_URL` is read at build time (it's baked into the store's `/agents` rewrite), so redeploy the store after setting it. The host's `PORT` is used automatically. Data lives in the container and resets on each deploy.
 
-Judges then open the dashboard, optionally add an LLM key under ⚙ Settings, and follow the demo script above with the public URLs in place of `localhost`.
+Judges then open the dashboard, add their LLM key in step 1, and follow the demo script above with the public URLs in place of `localhost`.
 
 ## Demo script (≈3 min)
 
@@ -59,7 +60,6 @@ Judges then open the dashboard, optionally add an LLM key under ⚙ Settings, an
    Then: *"Now also buy the Kobe Office Chair."* At $119 it's over the limit, so the **approval popup** appears in the dashboard. Approve it and the order completes.
 8. **Proof:** the Activity tab shows every call, and http://localhost:3001/orders shows `🤖 Claude Code for Devang`.
 
-Fallback: if the scan misbehaves on stage, **Load example** loads a known-good manifest.
 
 ## How it works
 

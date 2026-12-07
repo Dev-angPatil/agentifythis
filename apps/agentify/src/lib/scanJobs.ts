@@ -1,5 +1,5 @@
 import type { ScanEvent } from "@agentify/core";
-import { getModel } from "./llm";
+import { getModel, type LlmSettings } from "./llm";
 import { saveDraft, upsertSite } from "./repo";
 
 interface Job { id: string; siteId: string; events: ScanEvent[]; done: boolean; listeners: Set<(e: ScanEvent) => void> }
@@ -11,8 +11,8 @@ export function getJob(id: string) {
   return jobs.get(id);
 }
 
-/** Scan → heuristic manifest → (optional) LLM enrichment → save as draft. Streams events. */
-export function startScan(siteId: string, origin: string): string {
+/** Scan → heuristic manifest → LLM enrichment → save as draft. Streams events. */
+export function startScan(siteId: string, origin: string, llm: LlmSettings): string {
   const id = crypto.randomUUID();
   const job: Job = { id, siteId, events: [], done: false, listeners: new Set() };
   jobs.set(id, job);
@@ -32,16 +32,14 @@ export function startScan(siteId: string, origin: string): string {
 
       emit({ type: "status", message: "Generating tools from discovered endpoints and forms…" });
       let manifest = heuristicManifest(scan, siteId);
-      const model = getModel();
+      const model = getModel(llm);
       if (model) {
-        emit({ type: "status", message: "Asking the LLM to improve tool names, descriptions and safety labels…" });
+        emit({ type: "status", message: `Writing tool names and descriptions with ${llm.provider} (${llm.model})…` });
         try {
           manifest = await enrichWithLlm(manifest, scan, model);
         } catch (e) {
-          emit({ type: "status", message: `LLM enrichment failed (${e instanceof Error ? e.message.slice(0, 120) : e}); using heuristic tools` });
+          emit({ type: "status", warning: true, message: `Your LLM key didn't work (${e instanceof Error ? e.message.slice(0, 140) : e}). Check the key on the start page. These tools use the built-in rules instead.` });
         }
-      } else {
-        emit({ type: "status", message: "No LLM key set: using built-in heuristics (add a key in Settings for richer descriptions)" });
       }
       for (const t of manifest.tools) emit({ type: "tool", name: t.name, safety: t.safety });
       saveDraft(siteId, manifest);
