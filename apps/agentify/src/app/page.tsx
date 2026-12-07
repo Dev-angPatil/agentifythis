@@ -119,12 +119,12 @@ export default function Home() {
           <ul className="mt-3 divide-y divide-line rounded-md border border-line">
             {sites.map((s) => (
               <li key={s.id}>
-                <Link href={`/sites/${s.id}`} className="flex items-center justify-between px-4 py-3 hover:bg-panel">
+                <Link href={`/sites/${s.id}/demo`} className="flex items-center justify-between gap-4 px-4 py-3 hover:bg-panel">
                   <span>
                     <span className="block text-sm font-medium">{s.name}</span>
-                    <span className="block font-mono text-xs text-muted">{s.origin}</span>
+                    <span className="block text-sm text-muted">{s.published ? "See the website and its agent view" : "See the website. The agent view appears once it's published."}</span>
                   </span>
-                  <span className="text-sm text-muted">{s.published ? "Published" : s.hasDraft ? "Draft" : "Not scanned"}</span>
+                  <span className="shrink-0 text-sm font-medium underline underline-offset-4">View</span>
                 </Link>
               </li>
             ))}

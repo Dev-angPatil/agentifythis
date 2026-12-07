@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { ActivityPanel } from "@/components/ActivityPanel";
@@ -45,7 +46,8 @@ function Dashboard() {
         <span className="text-line">/</span>
         <span className="font-medium">{site.name}</span>
         <span className="font-mono text-xs text-muted">{site.origin}</span>
-        <div className="ml-auto text-sm">
+        <div className="ml-auto flex items-center gap-5 text-sm">
+          <Link href={`/sites/${id}/demo`} className="text-muted underline underline-offset-4 hover:text-ink">Website and agent view</Link>
           {live ? (
             <a href={agentsUrl} target="_blank" className="inline-flex items-center gap-2 font-medium underline underline-offset-4">
               <span className="h-2 w-2 rounded-full bg-read" aria-hidden />Published v{site.published!.version}: open /agents
