@@ -21,8 +21,19 @@ function Frame({ url, title }: { url: string; title: string }) {
 export default function DemoPage() {
   const { id } = useParams<{ id: string }>();
   const [site, setSite] = useState<SiteData | null>(null);
-  useEffect(() => { fetch(`/api/sites/${id}`).then((r) => r.json()).then(setSite); }, [id]);
+  const [missing, setMissing] = useState(false);
+  useEffect(() => {
+    fetch(`/api/sites/${id}`).then((r) => (r.ok ? r.json() : null)).then((d) => (d ? setSite(d) : setMissing(true)));
+  }, [id]);
 
+  if (missing)
+    return (
+      <div className="mx-auto max-w-xl px-6 py-24 text-center">
+        <p className="text-lg font-medium">This site hasn&apos;t been agentified yet.</p>
+        <p className="hint mt-2">Add your LLM key and agentify it on the start page, then come back here.</p>
+        <Link href="/" className="btn mt-6">Go to the start page</Link>
+      </div>
+    );
   if (!site) return <p className="p-10 text-muted">Loading…</p>;
   const live = !!site.published;
 
