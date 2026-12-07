@@ -1,0 +1,11 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: ui-sans-serif, system-ui, "Inter", sans-serif;
+  --color-ink: #1c1917;
+  --color-sand: #f5f1ea;
+  --color-clay: #b4532a;
+}
+body { @apply bg-sand text-ink antialiased; }
+.btn { @apply inline-flex items-center justify-center rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white transition hover:bg-clay disabled:opacity-50; }
+.input { @apply w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus:border-ink; }

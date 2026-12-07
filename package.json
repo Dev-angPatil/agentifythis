@@ -1,0 +1,14 @@
+{
+  "name": "agentifythis",
+  "private": true,
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev": "concurrently -n store,agentify -c magenta,cyan \"npm run dev -w store\" \"npm run dev -w agentify\"",
+    "build": "npm run build -w store && npm run build -w agentify",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0",
+    "typescript": "~5.9.3"
+  }
+}

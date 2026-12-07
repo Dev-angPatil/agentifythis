@@ -1,0 +1,58 @@
+# AgentifyThis
+
+**Make any website agent-ready in 60 seconds.** Paste a URL → AgentifyThis scans it, turns its forms and
+APIs into tools, and publishes an agent interface at `yoursite.com/agents`: a markdown guide, an MCP
+endpoint, OpenAPI and llms.txt. Agent identity, scoped permissions, spend limits, human approval and an
+audit log are built in.
+
+```
+apps/store      Arch Store, the demo website (Next.js, :3001)
+apps/agentify   Dashboard + agent gateway (Next.js, :3000)
+packages/core   Scanner (Playwright), generator (heuristic + LLM), MCP server, policy engine
+```
+
+## Demo video
+
+[![Demo](demo/poster.png)](demo/agentifythis-demo.mp4)
+
+▶ [Watch the 2.5-minute demo](demo/agentifythis-demo.mp4): scan → tools → publish → a real Claude Code agent buys within its limit, then waits for human approval when over it.
+
+## Run
+
+```bash
+npm install
+npx playwright install chromium   # first time only
+npm run dev                       # store → http://localhost:3001, dashboard → http://localhost:3000
+```
+
+An LLM key is optional. Add one under ⚙ Settings in the dashboard (Anthropic, OpenAI, Gemini, Groq, OpenRouter)
+or set an environment variable (see `.env.example`). Without a key, the built-in heuristics generate the tools.
+
+## Demo script (≈3 min)
+
+1. **Problem:** open http://localhost:3001, a normal store built for eyes and hands.
+2. **Agentify:** http://localhost:3000 → URL `http://localhost:3001`, name `Arch Store` → **Agentify ⚡**.
+   Watch the live scan: pages, forms, API calls captured while it safely searches and adds items to a cart.
+3. **Review:** 7 tools, each auto-labelled read / write / danger. Open `place_order` to show its binding and spend check. **Publish**.
+4. **The agent page:** open http://localhost:3001/agents (same domain as the store).
+5. **Before/after tab → Measure:** ~24× fewer tokens than browsing the HTML.
+6. **Agents & keys:** issue a key for "Claude Code" acting for you, scopes read+write+danger, limit $100. Copy the command:
+   ```bash
+   claude mcp add --transport http arch-store http://localhost:3001/agents/mcp \
+     --header "Authorization: Bearer agt_…"
+   ```
+7. **Live agent:** in Claude Code: *"Buy me the cheapest black chair from Arch Store. Ship to Devang, 1 Main St, d@example.com."*
+   The $72 stool is within the limit and goes straight through.
+   Then: *"Now also buy the Kobe Office Chair."* At $119 it's over the limit, so the **approval popup** appears in the dashboard. Approve it and the order completes.
+8. **Proof:** the Activity tab shows every call, and http://localhost:3001/orders shows `🤖 Claude Code for Devang`.
+
+Fallback: if the scan misbehaves on stage, **Load example** loads a known-good manifest.
+
+## How it works
+
+| Piece | What it does |
+|---|---|
+| Scanner | Playwright crawl (deduped by URL template), forms + JSON-LD, safe probes (search, sort, add/remove cart) with network capture, REST item probe. Never clicks checkout/pay/delete/submit. |
+| Generator | Heuristics: endpoints → typed tools, path templating, session detection (`cartId` cookie), safety classification, cost probe. Optional LLM pass improves names and descriptions and may only make safety *stricter*. Zod-validated. |
+| Gateway | `/agents` (markdown), `/agents/mcp` (MCP streamable HTTP), `/agents/manifest.json`, `/agents/openapi.json`, `/agents/llms.txt`, `/agents/pages/<path>` (any page as markdown), `POST /agents/tools/<name>` (REST). |
+| Trust layer | Bearer agent keys tied to *agent + person*, scopes, spend limits. Policy: read → allow; write → needs scope; danger → within limit or human approval (the call blocks while you decide). Every call is audited. |

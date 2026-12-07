@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>stage</title>
+<style>
+  :root { --accent:#7c6cff; --mint:#22c3a6; --bg:#07080c; --line:#232838; --panel:#10131a; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html,body { width:1920px; height:1080px; overflow:hidden; background:var(--bg); font-family:"Noto Sans","Liberation Sans",sans-serif; color:#e2e8f0; }
+  #bg { position:absolute; inset:0;
+    background:
+      radial-gradient(900px 600px at 12% 8%, rgba(124,108,255,.22), transparent 60%),
+      radial-gradient(800px 600px at 92% 95%, rgba(34,195,166,.16), transparent 60%),
+      linear-gradient(180deg,#090a10,#06070a); }
+  #bg::after { content:""; position:absolute; inset:0; opacity:.35;
+    background-image: radial-gradient(rgba(255,255,255,.06) 1px, transparent 1px); background-size: 28px 28px; }
+
+  .win { position:absolute; border-radius:14px; overflow:hidden; border:1px solid rgba(255,255,255,.09);
+    box-shadow: 0 40px 120px rgba(0,0,0,.65), 0 0 0 1px rgba(0,0,0,.4);
+    transition: left .9s cubic-bezier(.65,0,.35,1), top .9s cubic-bezier(.65,0,.35,1), width .9s cubic-bezier(.65,0,.35,1), height .9s cubic-bezier(.65,0,.35,1), opacity .6s, transform .9s cubic-bezier(.65,0,.35,1); }
+  .bar { height:46px; display:flex; align-items:center; gap:14px; padding:0 16px; background:#161922; border-bottom:1px solid rgba(255,255,255,.06); }
+  .dots { display:flex; gap:8px; } .dots i { width:12px; height:12px; border-radius:50%; display:block; }
+  .dots i:nth-child(1){background:#ff5f57} .dots i:nth-child(2){background:#febc2e} .dots i:nth-child(3){background:#28c840}
+  #url { flex:1; max-width:720px; margin:0 auto; height:30px; border-radius:8px; background:#0c0e14; border:1px solid rgba(255,255,255,.06);
+    display:flex; align-items:center; gap:8px; padding:0 14px; font-size:14px; color:#9aa4b8; transition: color .3s; }
+  #url b { color:#e5e9f2; font-weight:500; }
+  #url .lock { opacity:.6; font-size:12px; }
+  #browser { left:80px; top:30px; width:1760px; height:940px; background:#0b0d12; }
+  #browser iframe { width:100%; height:calc(100% - 46px); border:0; display:block; background:#fff; }
+
+  #term { left:-900px; top:30px; width:800px; height:940px; background:#0d0f15; opacity:0; display:flex; flex-direction:column; }
+  #term .bar { justify-content:flex-start; }
+  #term .title { flex:1; text-align:center; font-size:13px; color:#8b93a7; margin-right:60px; font-family:"JetBrainsMono Nerd Font",monospace; }
+  #tlog { flex:1; padding:22px 24px; overflow:hidden; font-family:"JetBrainsMono Nerd Font","JetBrains Mono",monospace; font-size:15.5px; line-height:1.55; color:#d6dbe6; white-space:pre-wrap; word-break:break-word; display:flex; flex-direction:column; justify-content:flex-end; }
+  #tlog .welcome { border:1px solid #d97757; border-radius:8px; padding:10px 16px; color:#e8e8e8; margin-bottom:16px; align-self:flex-start; }
+  #tlog .welcome span { color:#d97757; }
+  #tlog .dim { color:#7d8598; }
+  #tlog .prompt { background:#1a1d26; border-radius:6px; padding:8px 12px; margin:10px 0 8px; color:#f1f3f8; }
+  #tlog .prompt::before { content:"> "; color:#8b93a7; }
+  #tlog .tool { margin-top:10px; }
+  #tlog .tool .dot { color:#22c3a6; }
+  #tlog .tool.pending .dot { animation: blink 0.9s infinite; color:#9aa4b8; }
+  #tlog .tool .nm { font-weight:700; color:#fff; }
+  #tlog .tool .args { color:#9aa4b8; }
+  #tlog .res { color:#9aa4b8; padding-left:22px; }
+  #tlog .res .elbow { color:#5b6275; }
+  #tlog .msg { margin-top:12px; }
+  #tlog .msg .dot { color:#f1f3f8; }
+  #tlog b { color:#fff; }
+  #tlog .ok { color:#22c3a6; } #tlog .warn { color:#f5b84d; }
+  #tlog .spin { color:#d97757; margin-top:10px; }
+  #tlog .caret { display:inline-block; width:9px; height:18px; background:#d6dbe6; vertical-align:-3px; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity:.15 } }
+
+  #cap { position:absolute; left:50%; bottom:22px; transform:translate(-50%, 20px); opacity:0; transition: opacity .45s, transform .45s;
+    display:flex; align-items:center; gap:14px; padding:12px 24px 12px 14px; border-radius:999px; white-space:nowrap;
+    background:rgba(14,16,23,.88); backdrop-filter: blur(14px); border:1px solid rgba(255,255,255,.10);
+    box-shadow:0 18px 50px rgba(0,0,0,.55); font-size:21px; color:#eef1f7; z-index:20; }
+  #cap.on { opacity:1; transform:translate(-50%,0); }
+  #cap .n { width:34px; height:34px; border-radius:50%; display:grid; place-items:center; font-weight:700; font-size:16px; color:#fff;
+    background:linear-gradient(135deg,var(--accent),var(--mint)); }
+  #cap .t em { font-style:normal; color:#8fe8d6; }
+
+  #card { position:absolute; inset:0; z-index:30; display:grid; place-items:center; text-align:center; transition: opacity .8s;
+    background: radial-gradient(1000px 700px at 50% 40%, rgba(124,108,255,.18), transparent 70%), #06070a; }
+  #card.off { opacity:0; pointer-events:none; }
+  #card h1 { font-size:110px; letter-spacing:-3px; font-weight:800; color:#fff; }
+  #card h1 span { background:linear-gradient(90deg,var(--accent),var(--mint)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  #card p { margin-top:18px; font-size:34px; color:#aab3c5; }
+  #card .chips { margin-top:44px; display:flex; gap:12px; justify-content:center; flex-wrap:wrap; max-width:1300px; }
+  #card .chips span { padding:10px 18px; border-radius:999px; border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.04); font-size:20px; color:#d4d9e4; }
+  #card .url { margin-top:30px; font-family:"JetBrainsMono Nerd Font",monospace; font-size:26px; color:#8fe8d6; }
+  #card .fx > * { opacity:0; transform:translateY(16px); animation: rise .9s cubic-bezier(.2,.7,.2,1) forwards; }
+  #card .fx > *:nth-child(2){animation-delay:.25s} #card .fx > *:nth-child(3){animation-delay:.5s} #card .fx > *:nth-child(4){animation-delay:.75s}
+  @keyframes rise { to { opacity:1; transform:none } }
+
+  #cursor { position:absolute; left:0; top:0; z-index:40; pointer-events:none; transform: translate(960px,600px);
+    transition: transform .75s cubic-bezier(.45,.05,.25,1); filter: drop-shadow(0 3px 6px rgba(0,0,0,.5)); }
+  #cursor.hide { opacity:0; }
+  .ripple { position:absolute; z-index:39; width:44px; height:44px; margin:-22px 0 0 -22px; border-radius:50%; pointer-events:none;
+    border:2px solid rgba(124,108,255,.95); background:rgba(124,108,255,.25); animation: rip .6s ease-out forwards; }
+  @keyframes rip { from { transform:scale(.3); opacity:1 } to { transform:scale(1.6); opacity:0 } }
+  #ff { position:absolute; right:100px; top:50px; z-index:25; padding:7px 14px; border-radius:999px; font-size:15px; font-weight:600; color:#fff;
+    background:rgba(124,108,255,.85); box-shadow:0 8px 24px rgba(0,0,0,.4); opacity:0; transition:opacity .3s; }
+  #ff.on { opacity:1; }
+</style></head>
+<body>
+<div id="bg"></div>
+
+<div id="term" class="win">
+  <div class="bar"><div class="dots"><i></i><i></i><i></i></div><div class="title">claude — ~/shopping</div></div>
+  <div id="tlog"></div>
+</div>
+
+<div id="browser" class="win">
+  <div class="bar"><div class="dots"><i></i><i></i><i></i></div><div id="url"><span class="lock">●</span><b id="urlt">about:blank</b></div><div style="width:60px"></div></div>
+  <iframe id="site" name="site" src="about:blank"></iframe>
+</div>
+
+<div id="ff">⏩ sped up</div>
+<div id="cap"><div class="n">1</div><div class="t"></div></div>
+<div id="card" class="off"></div>
+
+<svg id="cursor" width="30" height="34" viewBox="0 0 30 34"><path d="M3 2 L3 26 L9.5 20 L14 31 L18.5 29 L14 18.5 L23 18.5 Z" fill="#fff" stroke="#111" stroke-width="1.8" stroke-linejoin="round"/></svg>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+const S = window.S = {
+  ff(on) { document.querySelector('#ff').classList.toggle('on', !!on); },
+  url(u) { $("#urlt").textContent = u; },
+  layout(mode) {
+    const b = $("#browser").style, t = $("#term").style;
+    if (mode === "split") {
+      Object.assign(t, { left: "40px", top: "30px", width: "790px", height: "940px", opacity: 1 });
+      Object.assign(b, { left: "850px", top: "30px", width: "1030px", height: "940px" });
+    } else {
+      Object.assign(t, { left: "-900px", opacity: 0 });
+      Object.assign(b, { left: "80px", top: "30px", width: "1760px", height: "940px" });
+    }
+  },
+  cap(n, html) {
+    const c = $("#cap");
+    if (!html) { c.classList.remove("on"); return; }
+    const set = () => { c.querySelector(".n").textContent = n ?? "•"; c.querySelector(".n").style.display = n === null ? "none" : ""; c.querySelector(".t").innerHTML = html; c.classList.add("on"); };
+    if (c.classList.contains("on")) { c.classList.remove("on"); setTimeout(set, 380); } else set();
+  },
+  card(html) { const c = $("#card"); c.innerHTML = `<div class="fx">${html}</div>`; c.classList.remove("off"); },
+  hideCard() { $("#card").classList.add("off"); },
+  cursor(x, y, ms = 750) { const c = $("#cursor"); c.style.transitionDuration = ms + "ms"; c.style.transform = `translate(${x - 3}px,${y - 2}px)`; },
+  cursorVisible(v) { $("#cursor").classList.toggle("hide", !v); },
+  ripple(x, y) { const r = document.createElement("div"); r.className = "ripple"; r.style.left = x + "px"; r.style.top = y + "px"; document.body.appendChild(r); setTimeout(() => r.remove(), 700); },
+
+  // ── terminal ──
+  tWelcome() { $("#tlog").innerHTML = `<div class="welcome"><span>✻</span> Welcome to <b>Claude Code</b>\n<span class="dim">  MCP: arch-store · connected</span></div>`; },
+  tAdd(html, cls) { const d = document.createElement("div"); if (cls) d.className = cls; d.innerHTML = html; $("#tlog").appendChild(d); this.tTrim(); return d; },
+  tTrim() { const l = $("#tlog"); while (l.scrollHeight > l.clientHeight + 2 && l.children.length > 1) l.children[0].remove(); },
+  async tType(text) {
+    const d = this.tAdd("", "prompt"); const caret = '<span class="caret"></span>';
+    for (let i = 1; i <= text.length; i++) { d.innerHTML = esc(text.slice(0, i)) + caret; this.tTrim(); await new Promise((r) => setTimeout(r, 24 + Math.random() * 30)); }
+    d.innerHTML = esc(text);
+  },
+  tSpin(on, label = "Thinking…") {
+    let s = $("#tlog .spin"); if (s) s.remove();
+    if (!on) return;
+    s = this.tAdd(`✻ ${esc(label)}`, "spin");
+    const f = ["✻", "✼", "✽", "✶", "✳", "✢"]; let i = 0;
+    clearInterval(this._sp); this._sp = setInterval(() => { const el = $("#tlog .spin"); if (!el) return clearInterval(this._sp); el.textContent = `${f[i++ % f.length]} ${label}`; }, 140);
+  },
+  tTool(id, name, args) {
+    const a = Object.entries(args || {}).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(", ");
+    const d = this.tAdd(`<span class="dot">●</span> <span class="nm">${esc(name)}</span> <span class="dim">(MCP)</span><span class="args">(${esc(a)})</span>`, "tool pending");
+    d.dataset.id = id;
+    const r = this.tAdd(`<span class="elbow">⎿</span>  <span class="dim">Running…</span>`, "res"); r.dataset.for = id;
+  },
+  tResult(id, html, isErr) {
+    const t = document.querySelector(`#tlog .tool[data-id="${id}"]`); if (t) { t.classList.remove("pending"); if (isErr) t.querySelector(".dot").style.color = "#f87171"; }
+    const r = document.querySelector(`#tlog .res[data-for="${id}"]`); if (r) r.innerHTML = `<span class="elbow">⎿</span>  ${html}`;
+    this.tTrim();
+  },
+  tMsg(text) {
+    const h = esc(text).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<b>$1</b>");
+    this.tAdd(`<span class="dot">●</span> ${h}`, "msg");
+  },
+};
+</script>
+</body></html>

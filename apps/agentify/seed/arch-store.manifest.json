@@ -1,0 +1,279 @@
+{
+ "version": 1,
+ "site": {
+  "id": "arch-store",
+  "name": "Arch Store",
+  "origin": "http://localhost:3001",
+  "description": "Arch Store sells Scandinavian-inspired chairs, tables, sofas, lighting and storage, with free design consultations."
+ },
+ "pages": [
+  {
+   "path": "/",
+   "title": "Arch Store: Scandinavian furniture",
+   "summary": "Winter collection Quiet furniture for loud lives. Chairs, tables, sofas and lighting designed in Oslo, built to last decades, delivered in a"
+  },
+  {
+   "path": "/book",
+   "title": "Arch Store: Scandinavian furniture",
+   "summary": "Book a free design consultation A 30 minute video call with an Arch interior designer."
+  },
+  {
+   "path": "/category/chairs",
+   "title": "Arch Store: Scandinavian furniture",
+   "summary": "chairs 8 products Halden Lounge Chair black · ★ 4.2 $89 /product/halden lounge chair Oslo Dining Chair oak · ★ 3.9 $64 /product/oslo dining "
+  },
+  {
+   "path": "/category/tables",
+   "title": "Arch Store: Scandinavian furniture",
+   "summary": "tables 5 products Linn Coffee Table walnut · ★ 4.1 $189 /product/linn coffee table Bergen Dining Table oak · ★ 4.4 $549 /product/bergen dini"
+  },
+  {
+   "path": "/cart",
+   "title": "Arch Store: Scandinavian furniture",
+   "summary": "Free delivery on orders over $500 · 30 day returns · Book a free design consult http://localhost:3001/book"
+  },
+  {
+   "path": "/product/lada-sideboard",
+   "title": "Arch Store: Scandinavian furniture",
+   "summary": "storage Lada Sideboard $459 ★ 4.9 · 14 in stock The Lada Sideboard in walnut. Keeps clutter out of sight without taking over the room. Colou"
+  },
+  {
+   "path": "/product/orb-wall-light",
+   "title": "Arch Store: Scandinavian furniture",
+   "summary": "lighting Orb Wall Light $69 ★ 4.8 · 15 in stock The Orb Wall Light in black. Warm, glare free light for any room. Colour black Dimensions 21"
+  },
+  {
+   "path": "/search?q=chair",
+   "title": "Arch Store: Scandinavian furniture",
+   "summary": "Search RelevancePrice: low to highPrice: high to lowTop rated Halden Lounge Chair black · ★ 4.2 $89 /product/halden lounge chair Oslo Dining"
+  },
+  {
+   "path": "/checkout",
+   "title": "Arch Store: Scandinavian furniture",
+   "summary": "Free delivery on orders over $500 · 30 day returns · Book a free design consult http://localhost:3001/book"
+  }
+ ],
+ "tools": [
+  {
+   "name": "view_cart",
+   "title": "View cart",
+   "description": "View cart. The data the website loads on /. Returns JSON with: cartId, items, total.",
+   "safety": "read",
+   "enabled": true,
+   "params": [],
+   "http": {
+    "method": "GET",
+    "path": "/api/cart",
+    "sessionParams": [
+     "cartId"
+    ]
+   },
+   "source": "network"
+  },
+  {
+   "name": "search_products",
+   "title": "Search products",
+   "description": "Search products. The data the website loads on /search?q=chair. Returns JSON with: count, products.",
+   "safety": "read",
+   "enabled": true,
+   "params": [
+    {
+     "name": "q",
+     "type": "string",
+     "description": "Free-text search query",
+     "required": false,
+     "in": "query"
+    },
+    {
+     "name": "sort",
+     "type": "string",
+     "description": "",
+     "required": false,
+     "in": "query",
+     "enum": [
+      "price_asc",
+      "price_desc",
+      "rating"
+     ]
+    }
+   ],
+   "http": {
+    "method": "GET",
+    "path": "/api/products",
+    "sessionParams": []
+   },
+   "source": "network"
+  },
+  {
+   "name": "get_product",
+   "title": "Get product details",
+   "description": "Get product details. Detail endpoint for items returned by /api/products. Returns JSON with: id, name, category, color, price, currency, rating, stock.",
+   "safety": "read",
+   "enabled": true,
+   "params": [
+    {
+     "name": "id",
+     "type": "string",
+     "description": "product id",
+     "required": true,
+     "in": "path"
+    }
+   ],
+   "http": {
+    "method": "GET",
+    "path": "/api/products/:id",
+    "sessionParams": []
+   },
+   "source": "network"
+  },
+  {
+   "name": "add_to_cart",
+   "title": "Add to cart",
+   "description": "Add to cart. Equivalent to submitting the \"Lada Sideboard\" form on /product/lada-sideboard. Returns JSON with: cartId, items, total.",
+   "safety": "write",
+   "enabled": true,
+   "params": [
+    {
+     "name": "productId",
+     "type": "string",
+     "description": "",
+     "required": true,
+     "in": "body"
+    },
+    {
+     "name": "quantity",
+     "type": "integer",
+     "description": "",
+     "required": false,
+     "in": "body"
+    }
+   ],
+   "http": {
+    "method": "POST",
+    "path": "/api/cart",
+    "sessionParams": [
+     "cartId"
+    ]
+   },
+   "source": "form"
+  },
+  {
+   "name": "remove_from_cart",
+   "title": "Remove (cart)",
+   "description": "Remove (cart). Equivalent to clicking \"Remove\" on the website. Returns JSON with: cartId, items, total.",
+   "safety": "write",
+   "enabled": true,
+   "params": [
+    {
+     "name": "productId",
+     "type": "string",
+     "description": "",
+     "required": true,
+     "in": "query"
+    }
+   ],
+   "http": {
+    "method": "DELETE",
+    "path": "/api/cart",
+    "sessionParams": [
+     "cartId"
+    ]
+   },
+   "source": "network"
+  },
+  {
+   "name": "book_consultation",
+   "title": "Book consultation",
+   "description": "Book consultation. Equivalent to submitting the \"Book a free design consultation\" form on /book.",
+   "safety": "write",
+   "enabled": true,
+   "params": [
+    {
+     "name": "name",
+     "type": "string",
+     "description": "Name",
+     "required": true,
+     "in": "body"
+    },
+    {
+     "name": "email",
+     "type": "string",
+     "description": "Email (email address)",
+     "required": true,
+     "in": "body"
+    },
+    {
+     "name": "date",
+     "type": "string",
+     "description": "Preferred date (YYYY-MM-DD)",
+     "required": true,
+     "in": "body"
+    },
+    {
+     "name": "topic",
+     "type": "string",
+     "description": "Topic",
+     "required": false,
+     "in": "body",
+     "enum": [
+      "Living room",
+      "Home office",
+      "Dining",
+      "Bedroom"
+     ]
+    }
+   ],
+   "http": {
+    "method": "POST",
+    "path": "/api/bookings",
+    "sessionParams": []
+   },
+   "source": "form"
+  },
+  {
+   "name": "place_order",
+   "title": "Place order",
+   "description": "Place order. Equivalent to submitting the \"Shipping details\" form on /checkout. Performs a real transaction; may require human approval.",
+   "safety": "danger",
+   "enabled": true,
+   "params": [
+    {
+     "name": "name",
+     "type": "string",
+     "description": "Full name",
+     "required": true,
+     "in": "body"
+    },
+    {
+     "name": "email",
+     "type": "string",
+     "description": "Email (email address)",
+     "required": true,
+     "in": "body"
+    },
+    {
+     "name": "address",
+     "type": "string",
+     "description": "Delivery address",
+     "required": true,
+     "in": "body"
+    }
+   ],
+   "http": {
+    "method": "POST",
+    "path": "/api/checkout",
+    "sessionParams": [
+     "cartId"
+    ]
+   },
+   "costProbe": {
+    "method": "GET",
+    "path": "/api/cart",
+    "field": "total"
+   },
+   "source": "form"
+  }
+ ],
+ "generatedBy": "heuristic",
+ "generatedAt": "2026-12-07T09:15:21.727Z"
+}
