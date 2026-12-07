@@ -15,6 +15,7 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => { fetch("/api/sites").then((r) => r.json()).then(setSites); }, []);
+  useEffect(() => { fetch("/api/config").then((r) => r.json()).then((c) => { if (c.demoUrl) setUrl(c.demoUrl); }); }, []);
 
   async function go(e: React.FormEvent) {
     e.preventDefault();

@@ -28,6 +28,19 @@ npm run dev                       # store → http://localhost:3001, dashboard �
 An LLM key is optional. Add one under ⚙ Settings in the dashboard (Anthropic, OpenAI, Gemini, Groq, OpenRouter)
 or set an environment variable (see `.env.example`). Without a key, the built-in heuristics generate the tools.
 
+## Hosted demo (for judges)
+
+One Docker image runs either app (`APP=store` or `APP=agentify`). Deploy it as **two services** from this repo, e.g. on [Railway](https://railway.com) (New Project → Deploy from GitHub repo, then add a second service from the same repo). Give each a public domain, then set:
+
+| Service | Variables |
+|---|---|
+| dashboard | `APP=agentify` · `ALLOWED_ORIGINS=https://<store domain>` |
+| store | `APP=store` · `AGENTIFY_URL=https://<dashboard domain>` |
+
+`ALLOWED_ORIGINS` locks the dashboard to the demo store: the URL box is prefilled and any other URL is refused. `AGENTIFY_URL` is read at build time (it's baked into the store's `/agents` rewrite), so redeploy the store after setting it. The host's `PORT` is used automatically. Data lives in the container and resets on each deploy.
+
+Judges then open the dashboard, optionally add an LLM key under ⚙ Settings, and follow the demo script above with the public URLs in place of `localhost`.
+
 ## Demo script (≈3 min)
 
 1. **Problem:** open http://localhost:3001, a normal store built for eyes and hands.
